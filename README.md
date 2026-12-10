@@ -169,13 +169,13 @@ Set these environment variables in the backend's Vercel project settings:
 | MONGODB_DATABASE | notegrid-demo |
 | CLIENT_ORIGIN | Your frontend's exact Vercel URL, without trailing slash |
 
-Deploy the backend first. Set VITE_API_URL in the frontend project to the backend's actual URL followed by /api, such as https://your-backend.vercel.app/api. Deploy the frontend, then update CLIENT_ORIGIN with its final URL and redeploy the backend.
+Deploy the backend first. The frontend uses a same-origin /api proxy configured in client/vercel.json, which forwards requests to https://notegrid-api.vercel.app/api. If you deploy a different backend, update the rewrite destination to its URL followed by /api/:path*. Deploy the frontend. VITE_API_URL is only used in local development; production builds always use /api. The proxy avoids cross-origin browser errors on both production and preview domains.
 
 Allow the backend's network access in Atlas as explained above. Verify the backend by opening its /api/health endpoint; then open the frontend and test creating, editing, pinning, refreshing and deleting a demo note.
 
 ### Alternative: Render backend + Vercel frontend
 
-Create a Render web service with the included render.yaml or select server as the root directory, npm ci as the build command, and npm start as the start command. Configure the same backend environment variables, then point the Vercel frontend at the Render service's URL plus /api.
+Create a Render web service with the included render.yaml or select server as the root directory, npm ci as the build command, and npm start as the start command. Configure the same backend environment variables, then update the rewrite destination in client/vercel.json to the Render service's URL plus /api/:path* and redeploy the frontend.
 
 A free Render service may sleep during inactivity, so the first request could take longer.
 

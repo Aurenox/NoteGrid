@@ -1,5 +1,11 @@
-const base = (import.meta.env?.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+export function resolveApiBase(env = {}) {
+  // Vercel hosts the API proxy on the same origin as the frontend.
+  // Do not use a stale cross-origin VITE_API_URL in production builds.
+  const url = env.PROD ? '/api' : (env.VITE_API_URL || 'http://localhost:5000/api');
+  return url.replace(/\/+$/, '');
+}
 
+const base = resolveApiBase(import.meta.env);
 export function createNotesApi({ baseUrl = base, fetcher = fetch } = {}) {
   async function request(path, { method = 'GET', data, signal } = {}) {
     let response;

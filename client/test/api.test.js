@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNotesApi } from '../src/api.js';
+import { createNotesApi, resolveApiBase } from '../src/api.js';
+import { readFileSync } from 'node:fs';
 
 test('calls the correct REST endpoint and serializes note mutations', async () => {
   const calls = [];
@@ -26,4 +27,17 @@ test('preserves backend validation messages and reports network failures', async
   await assert.rejects(() => invalidApi.create({}), /Title is required/);
   const offline = createNotesApi({ fetcher: async () => { throw new TypeError('Network failure'); } });
   await assert.rejects(() => offline.list(), /Cannot connect/);
+});
+
+test('production builds use the same-origin API proxy even with a stale remote API URL', () => {
+  assert.equal(resolveApiBase({ PROD: true, VITE_API_URL: 'https://old-api.example/api' }), '/api');
+  assert.equal(resolveApiBase({ PROD: false, VITE_API_URL: 'http://localhost:5000/api/' }), 'http://localhost:5000/api');
+});
+
+test('Vercel rewrite preserves the backend API path', () => {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(config.rewrites, [{
+    source: '/api/:path*',
+    destination: 'https://notegrid-api.vercel.app/api/:path*'
+  }]);
 });
