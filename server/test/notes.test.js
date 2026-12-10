@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
+import { createNotesApi } from '../../client/src/api.js';
 import Note from '../src/models/Note.js';
 import { validateNote } from '../src/routes/notes.js';
 import { createApp } from '../src/app.js';
@@ -72,4 +73,13 @@ test('REST API supports the note lifecycle and rejects malformed requests', asyn
   assert.equal((await request(path, 'DELETE')).status, 204);
   assert.equal((await request(path)).status, 404);
   assert.deepEqual(await (await request('/api/notes')).json(), []);
+  // Exercise the browser API module against the actual Express routes.
+  const api = createNotesApi({ baseUrl: base + '/api' });
+  const saved = await api.create({ title: 'From the client', category: 'Personal' });
+  assert.equal((await api.list())[0].id, saved.id);
+  const changed = await api.update(saved.id, { title: 'Updated by client', pinned: true });
+  assert.equal(changed.pinned, true);
+  await api.remove(saved.id);
+  assert.deepEqual(await api.list(), []);
 });
+
