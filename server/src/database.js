@@ -34,3 +34,13 @@ export function databaseErrorMessage(error) {
   if (error.message?.startsWith('MONGODB_') || error.message?.startsWith('Replace the placeholders')) return error.message;
   return 'Unable to connect to MongoDB. Check the database configuration and network.';
 }
+
+let connectionPromise;
+export function ensureDatabase() {
+  if (connectionPromise) return connectionPromise;
+  if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
+
+  // Concurrent requests in one function instance share a connection attempt.
+  connectionPromise = connectDatabase().finally(() => { connectionPromise = undefined; });
+  return connectionPromise;
+}

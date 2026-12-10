@@ -28,3 +28,27 @@ test('API reports unavailable database status without querying notes', async (t)
   assert.equal((await fetch(url + '/api/health')).status, 503);
   assert.equal((await fetch(url + '/api/notes')).status, 503);
 });
+
+test('Vercel-style app prepares the database before serving API requests', async (t) => {
+  let prepared = false;
+  const server = createApp({
+    prepareDatabase: async () => { prepared = true; },
+    databaseReady: () => prepared
+  }).listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/health');
+  assert.equal(response.status, 200);
+  assert.equal(prepared, true);
+});
+
+test('Vercel-style app returns 503 if the database is unavailable', async (t) => {
+  const server = createApp({
+    prepareDatabase: async () => { throw new Error('test failure'); }
+  }).listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/health');
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { message: 'Database temporarily unavailable.' });
+});
