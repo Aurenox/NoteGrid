@@ -3,7 +3,7 @@ import cors from 'cors';
 import { createNotesRouter } from './routes/notes.js';
 import { noteRepository } from './repositories/noteRepository.js';
 
-export function createApp({ repository = noteRepository, origins = ['http://localhost:5173', 'http://127.0.0.1:5173'] } = {}) {
+export function createApp({ repository = noteRepository, origins = ['http://localhost:5173', 'http://127.0.0.1:5173'], databaseReady = () => true } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({
@@ -13,8 +13,8 @@ export function createApp({ repository = noteRepository, origins = ['http://loca
   }));
   app.use(express.json({ limit: '64kb' }));
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.use('/api/notes', createNotesRouter(repository));
+  app.get('/api/health', (_req, res) => databaseReady() ? res.json({ status: 'ok' }) : res.status(503).json({ status: 'unavailable' }));
+  app.use('/api/notes', (_req, res, next) => databaseReady() ? next() : res.status(503).json({ message: 'Database temporarily unavailable.' }), createNotesRouter(repository));
   app.use((_req, res) => res.status(404).json({ message: 'Route not found.' }));
   app.use((error, _req, res, _next) => {
     if (error.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON.' });
@@ -26,3 +26,4 @@ export function createApp({ repository = noteRepository, origins = ['http://loca
 
   return app;
 }
+
